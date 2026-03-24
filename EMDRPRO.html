@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EMDR App</title>
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        height: 100%;
+        background: black;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #dot {
+        width: 40px;
+        height: 40px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    #mesh {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 200%;
+        background-image: repeating-linear-gradient(
+            0deg,
+            rgba(0,0,0,0.2) 0px,
+            rgba(0,0,0,0.2) 2px,
+            transparent 2px,
+            transparent 6px
+        );
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(0);
+        transition: opacity 0.4s ease;
+        z-index: 1;
+    }
+
+    #therapistToggle {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 20;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        border: none;
+        padding: 6px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+
+    #panel {
+        position: fixed;
+        top: 40px;
+        left: 10px;
+        width: 280px;
+        max-height: 80vh;
+        background: rgba(0,0,0,0.8);
+        color: white;
+        border-radius: 6px;
+        padding: 10px;
+        box-sizing: border-box;
+        display: flex;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        z-index: 20;
+    }
+
+    #panel.visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    #tabs {
+        width: 90px;
+        border-right: 1px solid rgba(255,255,255,0.1);
+        padding-right: 6px;
+        box-sizing: border-box;
+    }
+
+    .tab-button {
+        width: 100%;
+        text-align: left;
+        padding: 6px 4px;
+        margin-bottom: 4px;
+        font-size: 12px;
+        background: transparent;
+        border: none;
+        color: #ddd;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+
+    .tab-button.active {
+        background: rgba(255,255,255,0.12);
+        color: #fff;
+    }
+
+    #tabContent {
+        flex: 1;
+        padding-left: 8px;
+        box-sizing: border-box;
+        font-size: 12px;
+        overflow-y: auto;
+        max-height: 60vh;
+    }
+
+    label {
+        display: block;
+        margin-top: 6px;
+        font-size: 11px;
+    }
+
+    input[type="range"],
+    select,
+    input[type="color"],
+    button.small {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 2px;
+        font-size: 11px;
+    }
+
+    button.small {
+        padding: 4px;
+        border-radius: 4px;
+        border: none;
+        background: #444;
+        color: white;
+        cursor: pointer;
+        margin-top: 6px;
+    }
+
+    button.small:hover {
+        background: #555;
+    }
+
+    .row {
+        display: flex;
+        gap: 4px;
+        margin-top: 6px;
+    }
+
+    .row > * {
+        flex: 1;
+    }
+</style>
+</head>
+<body>
+
+<div id="dot"></div>
+<div id="mesh"></div>
+
+<button id="therapistToggle">Therapist Controls ▾</button>
+
+<div id="panel">
+    <div id="tabs">
+        <button class="tab-button active" data-tab="movement">Movement</button>
+        <button class="tab-button" data-tab="ball">Ball</button>
+        <button class="tab-button" data-tab="background">Background</button>
+        <button class="tab-button" data-tab="sound">Sound</button>
+        <button class="tab-button" data-tab="system">System</button>
+    </div>
+    <div id="tabContent">
+        <!-- Movement tab -->
+        <div class="tab" id="tab-movement">
+            <label>Movement mode:
+                <select id="movementMode">
+                    <option value="horizontal">Horizontal</option>
+                    <option value="zigzag">Zig‑zag</option>
+                    <option value="figure8">Figure‑8</option>
+                    <option value="random">Random sweep</option>
+                    <option value="diag">Diagonal</option>
+                    <option value="revdiag">Reverse diagonal</option>
+                    <option value="box">Box</option>
+                    <option value="boxx">Box with X</option>
+                    <option value="diamondPath">Diamond path</option>
+                </select>
+            </label>
+
+            <label>Speed:
+                <input type="range" id="speed" min="1" max="20" value="6">
+            </label>
+
+            <div class="row">
+                <button class="small" id="startStopBtn">Start</button>
+                <button class="small" id="resetCenterBtn">Reset centre</button>
+            </div>
+        </div>
+
+        <!-- Ball tab -->
+        <div class="tab" id="tab-ball" style="display:none;">
+            <label>Shape:
+                <select id="ballShape">
+                    <option value="circle">Circle</option>
+                    <option value="diamond">Diamond</option>
+                    <option value="star">Star</option>
+                </select>
+            </label>
+
+            <label>Size:
+                <input type="range" id="size" min="10" max="150" value="40">
+            </label>
+
+            <label>Colour mode:
+                <select id="ballMode">
+                    <option value="solid">Solid</option>
+                    <option value="rainbow">Colour‑changing</option>
+                </select>
+            </label>
+
+            <label>Solid colour:
+                <input type="color" id="dotColor" value="#ffffff">
+            </label>
+        </div>
+
+        <!-- Background tab -->
+        <div class="tab" id="tab-background" style="display:none;">
+            <label>Background:
+                <select id="bgMode">
+                    <option value="black">Black</option>
+                    <option value="white">White</option>
+                    <option value="rainbow">Gentle multicolour</option>
+                    <option value="psychedelic">Psychedelic</option>
+                    <option value="mesh">White + moving mesh</option>
+                </select>
+            </label>
+        </div>
+
+        <!-- Sound tab -->
+        <div class="tab" id="tab-sound" style="display:none;">
+            <label>Sound:
+                <select id="soundMode">
+                    <option value="none">None</option>
+                    <option value="beep">Beep</option>
+                    <option value="chime">Chime</option>
+                </select>
+            </label>
+
+            <label>Volume:
+                <input type="range" id="volume" min="0" max="100" value="40">
+            </label>
+
+            <p style="margin-top:6px; font-size:11px;">
+                Sound pans left/right in line with ball position (best with headphones).
+            </p>
+        </div>
+
+        <!-- System tab -->
+        <div class="tab" id="tab-system" style="display:none;">
+            <button class="small" id="fullscreenBtn">Toggle fullscreen</button>
+            <button class="small" id="wakeLockBtn">Prevent screen sleep: Off</button>
+            <button class="small" id="hidePanelBtn">Hide therapist panel</button>
+            <button class="small" id="resetAllBtn">Reset all settings</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const dot = document.getElementById("dot");
+    const mesh = document.getElementById("mesh");
+
+    const therapistToggle = document.getElementById("therapistToggle");
+    const panel = document.getElementById("panel");
+    const tabButtons = document.querySelectorAll(".tab-button");
+    const tabs = {
+        movement: document.getElementById("tab-movement"),
+        ball: document.getElementById("tab-ball"),
+        background: document.getElementById("tab-background"),
+        sound: document.getElementById("tab-sound"),
+        system: document.getElementById("tab-system")
+    };
+
+    const movementModeSel = document.getElementById("movementMode");
+    const speedControl = document.getElementById("speed");
+    const startStopBtn = document.getElementById("startStopBtn");
+    const resetCenterBtn = document.getElementById("resetCenterBtn");
+
+    const ballShapeSel = document.getElementById("ballShape");
+    const sizeControl = document.getElementById("size");
+    const ballModeSel = document.getElementById("ballMode");
+    const dotColorInput = document.getElementById("dotColor");
+
+    const bgModeSel = document.getElementById("bgMode");
+
+    const soundModeSel = document.getElementById("soundMode");
+    const volumeControl = document.getElementById("volume");
+
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const wakeLockBtn = document.getElementById("wakeLockBtn");
+    const hidePanelBtn = document.getElementById("hidePanelBtn");
+    const resetAllBtn = document.getElementById("resetAllBtn");
+
+    let running = false;
+    let posX = 0;
+    let posY = 0;
+    let velX = 2;
+    let velY = 1.5;
+    let t = 0;
+    let randomChangeCounter = 0;
+
+    let wakeLock = null;
+
+    // Audio setup
+    let audioCtx = null;
+    let masterGain = null;
+    let panner = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain();
+            panner = audioCtx.createStereoPanner();
+            masterGain.connect(panner).connect(audioCtx.destination);
+            updateVolume();
+        }
+    }
+
+    function updateVolume() {
+        if (masterGain) {
+            masterGain.gain.value = volumeControl.value / 100;
+        }
+    }
+
+    function playSound() {
+        if (!audioCtx || soundModeSel.value === "none") return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        if (soundModeSel.value === "beep") {
+            osc.type = "square";
+            osc.frequency.value = 600;
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+            osc.connect(gain).connect(masterGain);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        } else if (soundModeSel.value === "chime") {
+            osc.type = "sine";
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+            osc.connect(gain).connect(masterGain);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+    }
+
+    function updatePanner() {
+        if (!panner) return;
+        const size = Number(sizeControl.value);
+        const maxX = window.innerWidth - size;
+        const norm = maxX > 0 ? (posX / maxX) : 0.5;
+        const pan = norm * 2 - 1; // -1 left, +1 right
+        panner.pan.value = pan;
+    }
+
+    function setBallShape() {
+        const shape = ballShapeSel.value;
+        dot.style.borderRadius = "0";
+        dot.style.clipPath = "none";
+        dot.style.transform = "translate(-50%, -50%) rotate(0deg)";
+
+        if (shape === "circle") {
+            dot.style.borderRadius = "50%";
+        } else if (shape === "diamond") {
+            dot.style.borderRadius = "0";
+            dot.style.transform = "translate(-50%, -50%) rotate(45deg)";
+        } else if (shape === "star") {
+            dot.style.clipPath = "polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)";
+        }
+    }
+
+    function centerBall() {
+        const size = Number(sizeControl.value);
+        posX = (window.innerWidth - size) / 2;
+        posY = (window.innerHeight - size) / 2;
+        dot.style.left = posX + "px";
+        dot.style.top = posY + "px";
+        updatePanner();
+    }
+
+    function resetRandomVelocity() {
+        velX = (Math.random() * 2 - 1) * 4;
+        velY = (Math.random() * 2 - 1) * 4;
+        if (Math.abs(velX) < 1) velX = velX < 0 ? -1 : 1;
+        if (Math.abs(velY) < 1) velY = velY < 0 ? -1 : 1;
+    }
+
+    function animate() {
+        const speed = Number(speedControl.value);
+        const size = Number(sizeControl.value);
+
+        dot.style.width = size + "px";
+        dot.style.height = size + "px";
+
+        // Ball colour
+        if (ballModeSel.value === "rainbow") {
+            dot.style.background = `hsl(${(Date.now()/10)%360}, 80%, 60%)`;
+        } else {
+            dot.style.background = dotColorInput.value;
+        }
+
+        setBallShape();
+
+        const maxX = window.innerWidth - size;
+        const maxY = window.innerHeight - size;
+
+        if (running) {
+            const mode = movementModeSel.value;
+
+            if (mode === "horizontal") {
+                posX += (speed * 0.8) * (velX >= 0 ? 1 : -1);
+                if (posX <= 0 || posX >= maxX) {
+                    velX *= -1;
+                    playSound();
+                }
+            } else if (mode === "zigzag") {
+                posX += (speed * 0.7) * (velX >= 0 ? 1 : -1);
+                posY += (speed * 0.7) * (velY >= 0 ? 1 : -1);
+                if (posX <= 0 || posX >= maxX) velX *= -1;
+                if (posY <= 0 || posY >= maxY) {
+                    velY *= -1;
+                    playSound();
+                }
+            } else if (mode === "figure8") {
+                t += speed / 200;
+                posX = maxX / 2 + Math.sin(t) * maxX / 2;
+                posY = maxY / 2 + Math.sin(t * 2) * maxY / 3;
+            } else if (mode === "random") {
+                posX += velX * (speed / 4);
+                posY += velY * (speed / 4);
+
+                if (posX <= 0 || posX >= maxX) {
+                    velX *= -1;
+                    playSound();
+                }
+                if (posY <= 0 || posY >= maxY) {
+                    velY *= -1;
+                    playSound();
+                }
+
+                posX = Math.max(0, Math.min(maxX, posX));
+                posY = Math.max(0, Math.min(maxY, posY));
+
+                randomChangeCounter++;
+                if (randomChangeCounter > 120) {
+                    randomChangeCounter = 0;
+                    velX += (Math.random() - 0.5) * 2;
+                    velY += (Math.random() - 0.5) * 2;
+                }
+            } else if (mode === "diag") {
+                posX += (speed * 0.7) * (velX >= 0 ? 1 : -1);
+                posY += (speed * 0.7) * (velY >= 0 ? 1 : -1);
+                if (posX <= 0 || posX >= maxX) {
+                    velX *= -1;
+                    playSound();
+                }
+                if (posY <= 0 || posY >= maxY) {
+                    velY *= -1;
+                    playSound();
+                }
+            } else if (mode === "revdiag") {
+                posX += (speed * 0.7) * (velX >= 0 ? 1 : -1);
+                posY -= (speed * 0.7) * (velY >= 0 ? 1 : -1);
+                if (posX <= 0 || posX >= maxX) {
+                    velX *= -1;
+                    playSound();
+                }
+                if (posY <= 0 || posY >= maxY) {
+                    velY *= -1;
+                    playSound();
+                }
+            } else if (mode === "box" || mode === "boxx" || mode === "diamondPath") {
+                t += speed / 400;
+                let phase = t % 1;
+
+                if (mode === "box") {
+                    const per = 4;
+                    const seg = phase * per;
+                    if (seg < 1) {
+                        posX = seg * maxX;
+                        posY = 0;
+                    } else if (seg < 2) {
+                        posX = maxX;
+                        posY = (seg - 1) * maxY;
+                    } else if (seg < 3) {
+                        posX = maxX - (seg - 2) * maxX;
+                        posY = maxY;
+                    } else {
+                        posX = 0;
+                        posY = maxY - (seg - 3) * maxY;
+                    }
+                } else if (mode === "boxx") {
+                    const per = 8;
+                    const seg = phase * per;
+                    if (seg < 1) { // top left -> top right
+                        posX = seg * maxX;
+                        posY = 0;
+                    } else if (seg < 2) { // top right -> bottom right
+                        posX = maxX;
+                        posY = (seg - 1) * maxY;
+                    } else if (seg < 3) { // bottom right -> bottom left
+                        posX = maxX - (seg - 2) * maxX;
+                        posY = maxY;
+                    } else if (seg < 4) { // bottom left -> top left
+                        posX = 0;
+                        posY = maxY - (seg - 3) * maxY;
+                    } else if (seg < 5) { // TL -> BR
+                        const s = seg - 4;
+                        posX = s * maxX;
+                        posY = s * maxY;
+                    } else if (seg < 6) { // BR -> TL
+                        const s = seg - 5;
+                        posX = maxX - s * maxX;
+                        posY = maxY - s * maxY;
+                    } else if (seg < 7) { // TR -> BL
+                        const s = seg - 6;
+                        posX = maxX - s * maxX;
+                        posY = s * maxY;
+                    } else { // BL -> TR
+                        const s = seg - 7;
+                        posX = s * maxX;
+                        posY = maxY - s * maxY;
+                    }
+                } else if (mode === "diamondPath") {
+                    const cx = maxX / 2;
+                    const cy = maxY / 2;
+                    const rx = maxX / 2;
+                    const ry = maxY / 2;
+                    const per = 4;
+                    const seg = phase * per;
+                    if (seg < 1) { // top -> right
+                        const s = seg;
+                        posX = cx + s * rx;
+                        posY = cy - (1 - s) * ry;
+                    } else if (seg < 2) { // right -> bottom
+                        const s = seg - 1;
+                        posX = cx + (1 - s) * rx;
+                        posY = cy + s * ry;
+                    } else if (seg < 3) { // bottom -> left
+                        const s = seg - 2;
+                        posX = cx - s * rx;
+                        posY = cy + (1 - s) * ry;
+                    } else { // left -> top
+                        const s = seg - 3;
+                        posX = cx - (1 - s) * rx;
+                        posY = cy - s * ry;
+                    }
+                }
+            }
+
+            dot.style.left = posX + "px";
+            dot.style.top = posY + "px";
+            updatePanner();
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    // Background + mesh animation
+    let meshOffset = 0;
+    setInterval(() => {
+        const mode = bgModeSel.value;
+        if (mode === "black") {
+            document.body.style.background = "black";
+            mesh.style.opacity = 0;
+        } else if (mode === "white") {
+            document.body.style.background = "white";
+            mesh.style.opacity = 0;
+        } else if (mode === "rainbow") {
+            const h = (Date.now() / 50) % 360;
+            document.body.style.background = `hsl(${h}, 60%, 10%)`;
+            mesh.style.opacity = 0;
+        } else if (mode === "psychedelic") {
+            const h1 = (Date.now() / 20) % 360;
+            const h2 = (Date.now() / 10) % 360;
+            document.body.style.background = `radial-gradient(circle,
+                hsl(${h1}, 80%, 60%),
+                hsl(${h2}, 80%, 20%)
+            )`;
+            mesh.style.opacity = 0;
+        } else if (mode === "mesh") {
+            document.body.style.background = "white";
+            mesh.style.opacity = 1;
+            meshOffset += 1;
+            mesh.style.transform = `translateY(-${meshOffset}px)`;
+            if (meshOffset > window.innerHeight) meshOffset = 0;
+        }
+    }, 50);
+
+    // Tabs
+    tabButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            tabButtons.forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            const tabName = btn.dataset.tab;
+            Object.keys(tabs).forEach(name => {
+                tabs[name].style.display = (name === tabName) ? "block" : "none";
+            });
+        });
+    });
+
+    // Therapist panel toggle
+    therapistToggle.addEventListener("click", () => {
+        if (panel.classList.contains("visible")) {
+            panel.classList.remove("visible");
+        } else {
+            panel.classList.add("visible");
+        }
+    });
+
+    hidePanelBtn.addEventListener("click", () => {
+        panel.classList.remove("visible");
+    });
+
+    // Start/Stop
+    startStopBtn.addEventListener("click", () => {
+        running = !running;
+        if (running) {
+            initAudio();
+            startStopBtn.textContent = "Stop";
+            centerBall();
+            if (movementModeSel.value === "random") resetRandomVelocity();
+        } else {
+            startStopBtn.textContent = "Start";
+        }
+    });
+
+    resetCenterBtn.addEventListener("click", () => {
+        centerBall();
+        if (movementModeSel.value === "random") resetRandomVelocity();
+    });
+
+    movementModeSel.addEventListener("change", () => {
+        t = 0;
+        centerBall();
+        if (movementModeSel.value === "random") resetRandomVelocity();
+    });
+
+    sizeControl.addEventListener("input", centerBall);
+    volumeControl.addEventListener("input", updateVolume);
+
+    // Fullscreen
+    fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen();
+        } else {
+            document.exitFullscreen();
+        }
+    });
+
+    // Wake lock
+    async function requestWakeLock() {
+        try {
+            if ("wakeLock" in navigator) {
+                wakeLock = await navigator.wakeLock.request("screen");
+                wakeLockBtn.textContent = "Prevent screen sleep: On";
+                wakeLock.addEventListener("release", () => {
+                    wakeLockBtn.textContent = "Prevent screen sleep: Off";
+                    wakeLock = null;
+                });
+            } else {
+                alert("Wake lock not supported in this browser.");
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    wakeLockBtn.addEventListener("click", () => {
+        if (wakeLock) {
+            wakeLock.release();
+            wakeLock = null;
+            wakeLockBtn.textContent = "Prevent screen sleep: Off";
+        } else {
+            requestWakeLock();
+        }
+    });
+
+    // Reset all
+    resetAllBtn.addEventListener("click", () => {
+        movementModeSel.value = "horizontal";
+        speedControl.value = 6;
+        ballShapeSel.value = "circle";
+        sizeControl.value = 40;
+        ballModeSel.value = "solid";
+        dotColorInput.value = "#ffffff";
+        bgModeSel.value = "black";
+        soundModeSel.value = "none";
+        volumeControl.value = 40;
+        updateVolume();
+        running = false;
+        startStopBtn.textContent = "Start";
+        t = 0;
+        resetRandomVelocity();
+        centerBall();
+    });
+
+    // Initial setup
+    window.addEventListener("resize", centerBall);
+    resetRandomVelocity();
+    centerBall();
+    animate();
+</script>
+
+</body>
+</html>
